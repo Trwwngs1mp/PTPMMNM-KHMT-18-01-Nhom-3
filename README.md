@@ -1,209 +1,136 @@
-# Match Lens — bản đồ cú sút StatsBomb
+# Match Lens
 
-Match Lens là ứng dụng demo học thuật để khám phá các cú sút trong một trận bóng đá. Ứng dụng hiển thị vị trí sút trên sơ đồ sân, cho phép lọc theo đội và hiệp, đồng thời gọi dịch vụ Python để ước tính xác suất ghi bàn.
+Ứng dụng phân tích bóng đá dùng danh mục và sự kiện dứt điểm từ [StatsBomb Open Data của Hudl](https://github.com/hudl/open-data). Giao diện cho phép khám phá dữ liệu theo năm, giải và mùa, mở từng trận để xem bản đồ cú sút, dòng thời gian và thống kê hai đội.
 
-## Tính năng
+## Dữ liệu hiện có
 
-- Chọn giải đấu, mùa giải và trận đấu từ dữ liệu đã nhập vào SQLite.
-- Xem các cú sút trên sơ đồ sân SVG; màu điểm phân biệt hai đội và viền vàng đánh dấu bàn thắng.
-- Lọc cú sút theo đội hoặc hiệp. Bản đồ, danh sách và bộ đếm được cập nhật cùng nhau.
-- Chọn một điểm hoặc một dòng trong danh sách để xem cầu thủ, thời điểm, kết quả thật, bộ phận dứt điểm, kỹ thuật và xác suất dự đoán.
-- Giữ các cú sút thiếu tọa độ trong danh sách để người xem vẫn tra cứu được sự kiện.
-- Tạo đường dẫn chia sẻ có thể giữ lại trận đấu, bộ lọc và cú sút đang chọn.
-- Tiếp tục xem dữ liệu trận đấu khi dịch vụ dự đoán Python tạm ngừng; khi đó xác suất sẽ không hiển thị.
+Lần đồng bộ trong workspace này dùng revision [`4b73468fc5b0f1950f9f66fada70ad3a4f9327cb`](https://github.com/hudl/open-data/tree/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb/data):
 
-## Yêu cầu
+- 3.961 trận, 24 giải đấu, 80 cặp giải/mùa.
+- 101.227 cú sút; các trận có ngày từ 24/06/1958 đến 27/07/2025.
+- Mỗi trận trong danh mục trên đã được nhập tệp sự kiện. Dữ liệu xG của StatsBomb được lưu cùng cú sút khi nguồn cung cấp.
 
-- PHP **8.1 trở lên**, chạy được PHP CLI và có driver `PDO_SQLite`.
-- Python **3.10 trở lên**. Dịch vụ dự đoán và script huấn luyện chỉ dùng thư viện chuẩn của Python.
-- Trình duyệt hiện đại như Chrome, Edge hoặc Firefox.
-- Git để clone dự án và tải thêm toàn bộ StatsBomb Open Data. Nếu không cài Git, có thể tải repo dưới dạng ZIP từ [GitHub](https://github.com/Trwwngs1mp/PTPMMNM-KHMT-18-01-Nhom-3) rồi giải nén.
+Số trận mỗi năm và mỗi giải phụ thuộc vào phạm vi StatsBomb công bố. Ứng dụng nhập tất cả trận có trong danh mục nguồn, hiển thị số lượng theo năm và giải, và cho phép lọc theo ngày thi đấu. Có mùa chỉ có một phần số trận thực tế. Khi đồng bộ revision mới, số lượng có thể thay đổi.
 
-Không cần Composer, `pip`, Node.js hoặc cài một máy chủ SQLite riêng. PHP tự tạo schema và file cơ sở dữ liệu tại `storage/demo.sqlite` khi chạy importer hoặc mở API lần đầu. Để PHP gọi dịch vụ Python qua HTTP, cấu hình PHP cần bật `allow_url_fopen`.
+Tệp SQLite `storage/match-lens.sqlite` là dữ liệu cục bộ và được Git bỏ qua. Trên máy mới, lệnh khởi động sẽ tải và nhập dữ liệu vào SQLite. Các tệp JSON sự kiện được xử lý lần lượt trong bộ nhớ, nên không cần lưu toàn bộ kho JSON trên đĩa.
 
-## Lấy mã nguồn
+## Chạy nhanh
 
-Cài Git, mở PowerShell hoặc terminal, rồi clone repo và chuyển vào thư mục dự án:
+Yêu cầu:
 
-```powershell
-git clone https://github.com/Trwwngs1mp/PTPMMNM-KHMT-18-01-Nhom-3.git
-Set-Location .\PTPMMNM-KHMT-18-01-Nhom-3
-```
+- PHP 8.1 trở lên, PHP CLI và extension `PDO_SQLite` dùng SQLite 3.25 trở lên.
+- Python 3.10 trở lên. Các script dùng thư viện chuẩn.
+- Kết nối Internet tới GitHub khi đồng bộ dữ liệu.
 
-Nếu đã clone repo hoặc tải và giải nén ZIP, chỉ cần mở terminal tại thư mục có `README.md`, `public`, `src` và `python-service`, rồi tiếp tục các bước cài đặt bên dưới.
-
-## Cài đặt và chạy trên Windows
-
-Các lệnh dưới đây chạy trong PowerShell. Trước tiên, mở terminal tại thư mục gốc dự án — thư mục có `README.md`, `public`, `src` và `python-service`.
-
-### 1. Cài và kiểm tra PHP, Python
-
-Cài PHP CLI từ [trang tải PHP](https://www.php.net/downloads.php) hoặc theo [hướng dẫn cài PHP trên Windows](https://www.php.net/manual/en/install.windows.php). Nếu máy đã có XAMPP, Laragon hoặc một bản PHP khác, vẫn có thể dùng PHP CLI đi kèm; lệnh `php` phải trỏ đến đúng bản muốn chạy.
-
-Cài Python từ [python.org/downloads](https://www.python.org/downloads/). Trong PowerShell, Windows thường có lệnh `py`; nếu máy không có Python Launcher, dùng lệnh `python` thay cho `py -3` ở các bước dưới.
-
-Kiểm tra phiên bản và driver SQLite:
+Từ thư mục gốc dự án, trên Windows:
 
 ```powershell
-php -v
-php --ri pdo_sqlite
-php -r "print_r(PDO::getAvailableDrivers());"
-php -r "echo 'allow_url_fopen=' . ini_get('allow_url_fopen') . PHP_EOL;"
-py -3 --version
+py -3 scripts/start.py
 ```
 
-Trong danh sách driver PDO cần có `sqlite`; `allow_url_fopen` cần là `1` hoặc `On`. Nếu lệnh `php --ri pdo_sqlite` báo không tìm thấy extension, xem file cấu hình đang được PHP CLI sử dụng bằng `php --ini`, bật `extension=pdo_sqlite` trong `php.ini` đó rồi mở terminal mới và kiểm tra lại. Tham khảo [tài liệu PDO_SQLITE](https://www.php.net/manual/en/ref.pdo-sqlite.php).
+Trên Linux hoặc macOS:
 
-### 2. Nhập dữ liệu mẫu
+```bash
+python3 scripts/start.py
+```
 
-Từ thư mục gốc dự án, chạy:
+Mở [http://127.0.0.1:8000](http://127.0.0.1:8000). Lần đầu, trình khởi động sẽ đồng bộ toàn bộ danh mục; quá trình có thể mất vài phút tùy kết nối. Nếu bị gián đoạn, chạy lại cùng lệnh để tiếp tục. Dừng ứng dụng bằng `Ctrl+C`.
+
+Nếu máy Windows không có lệnh `py`, dùng `python scripts/start.py`. Nếu PHP chưa bật SQLite, xem cấu hình CLI bằng `php --ini` và bật `extension=pdo_sqlite` trong `php.ini` tương ứng.
+
+### Tùy chọn khởi động
 
 ```powershell
-php .\scripts\import_statsbomb.php
+py -3 scripts/start.py --port 8080 --model-port 8081
+py -3 scripts/start.py --no-model
+py -3 scripts/start.py --no-sync
 ```
 
-Nếu không truyền tham số, importer đọc dữ liệu trong `data/sample`. Lần chạy đầu tiên tự tạo thư mục `storage`, file `storage/demo.sqlite` và các bảng cần thiết, sau đó nhập giải đấu, mùa giải, trận đấu và sự kiện sút. Kết quả cuối lệnh cho biết số bản ghi đã nhập và số cú sút có tọa độ hợp lệ.
+`--no-model` không khởi động dịch vụ ước tính Match Lens. Bản đồ, kết quả và xG StatsBomb vẫn dùng được. `--no-sync` dùng cơ sở dữ liệu hiện có. PHP phục vụ trên `127.0.0.1`; dừng tiến trình bằng `Ctrl+C`.
 
-Importer có thể chạy lại sau khi cập nhật dữ liệu. Các bản ghi được ghi theo ID nguồn và cập nhật khi trùng ID, nên chạy lại cùng một bộ dữ liệu không tạo bản sao.
+## Đồng bộ dữ liệu
 
-### 3. Khởi động dịch vụ dự đoán Python
-
-Mở **PowerShell thứ nhất** tại thư mục gốc dự án và chạy:
+Để lấy revision mới nhất trên nhánh `master`:
 
 ```powershell
-py -3 .\python-service\server.py
+py -3 scripts/sync_statsbomb.py
 ```
 
-Mặc định dịch vụ lắng nghe tại `http://127.0.0.1:8001`. Giữ terminal này mở. Có thể kiểm tra trạng thái tại [http://127.0.0.1:8001/health](http://127.0.0.1:8001/health); phản hồi JSON có trạng thái và tên mô hình đang dùng.
+Để dùng chính xác revision đã nêu ở trên:
 
-### 4. Khởi động web server PHP
+```powershell
+py -3 scripts/sync_statsbomb.py --ref 4b73468fc5b0f1950f9f66fada70ad3a4f9327cb
+```
 
-Mở **PowerShell thứ hai** tại thư mục gốc dự án và chạy:
+Trên Linux hoặc macOS, thay `py -3` bằng `python3`. Có thể điều chỉnh số lượt tải song song bằng `--workers 6` (mặc định 12, tối đa 24). Nếu GitHub gián đoạn, chạy lại lệnh với cùng revision. Trình đồng bộ ghi theo từng nhóm trận và dùng mã nội dung của Git để bỏ qua tệp sự kiện không đổi. Khi đồng bộ hoàn tất, nó loại các trận do trình đồng bộ quản lý đã không còn trong revision mới.
+
+Mặc định dữ liệu được ghi vào `storage/match-lens.sqlite`. Dùng biến môi trường `MATCH_LENS_DB` với đường dẫn tuyệt đối để cả PHP và Python dùng một tệp khác. Script đồng bộ cũng nhận `--database <đường-dẫn>`.
+
+Nếu đã có bản sao thư mục `data` theo cấu trúc StatsBomb, có thể nhập từ bản sao đó:
+
+```powershell
+php scripts/import_statsbomb.php D:\duong-dan\open-data\data
+```
+
+Lệnh này nhập các tệp cục bộ và không ghi revision đồng bộ GitHub. Dùng `scripts/start.py --no-sync` để khởi động với bản nhập cục bộ. Dùng trình đồng bộ để có thông tin revision và khả năng tiếp tục theo mã nội dung.
+
+## Cách sử dụng
+
+- **Danh mục:** xem số trận theo năm và giải, tìm theo tên đội hoặc giải và mở một trận từ kết quả có phân trang. Mặc định danh sách xen kẽ mỗi nhóm năm và giải; có thể chuyển sang xen kẽ theo năm, theo giải hoặc xếp theo ngày mới nhất. Mỗi lượt lấy một trận từ từng nhóm còn dữ liệu, cho đến khi hết trận.
+- **Tổng quan giải đấu:** xem các trận, tổng cú sút, bàn thắng, cú sút trúng đích và bảng cầu thủ, đội bóng theo mùa hoặc năm đã chọn.
+- **Phân tích trận đấu:** lọc theo đội, hiệp, kết quả và cầu thủ; chọn cú sút trên sân, dòng thời gian hoặc danh sách để xem chi tiết. Có thể xuất CSV, PNG và chia sẻ đường dẫn trận.
+- Các biểu đồ xG dùng giá trị `statsbomb_xg` của nguồn khi có. Ước tính riêng của Match Lens hiển thị trong chi tiết cú sút nếu dịch vụ Python đang chạy.
+
+Tọa độ theo sân StatsBomb 120 × 80. Cú sút thiếu tọa độ hoặc ngoài sân vẫn có trong danh sách. Thống kê trận và giải mặc định không tính loạt luân lưu; chọn mục **Loạt luân lưu** trong bộ lọc hiệp để xem các cú sút đó riêng. Tổng 101.227 cú sút đã nhập ở trên gồm cả sự kiện luân lưu.
+
+## Mô hình Match Lens
+
+Dịch vụ Python dùng hồi quy logistic từ tọa độ, góc, khoảng cách, bộ phận và kỹ thuật dứt điểm. Mô hình được huấn luyện bằng nhãn bàn thắng của dữ liệu đã nhập, chia tập theo trận và bỏ loạt luân lưu. Tệp `python-service/model.json` ghi hệ số, revision nguồn và kết quả trên tập kiểm định. Mô hình này độc lập với xG do StatsBomb cung cấp.
+
+Sau khi cập nhật dữ liệu, có thể huấn luyện lại:
+
+```powershell
+py -3 python-service/train_model.py --database storage/match-lens.sqlite
+```
+
+Khởi động lại ứng dụng để dịch vụ nạp mô hình mới. Có thể chạy riêng các tiến trình:
+
+```powershell
+py -3 python-service/server.py
+```
 
 ```powershell
 php -S 127.0.0.1:8000 -t public
 ```
 
-Giữ terminal này mở. PHP server phục vụ giao diện và API trên cổng `8000`; nó gọi dịch vụ Python tại cổng `8001` để lấy xác suất.
+PHP gọi dịch vụ ở `http://127.0.0.1:8001` khi cần ước tính Match Lens. Nếu đổi địa chỉ, đặt `PYTHON_SERVICE_URL` cho tiến trình PHP. Để PHP gọi qua HTTP, `allow_url_fopen` cần bật.
 
-### 5. Mở ứng dụng
-
-Truy cập [http://127.0.0.1:8000/?match_id=7546](http://127.0.0.1:8000/?match_id=7546). Đây là trận Pháp–Peru tại World Cup 2018 có sẵn trong dữ liệu mẫu.
-
-Để kiểm tra nhanh cả hai dịch vụ, có thể chạy trong PowerShell thứ ba:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8001/health
-Invoke-RestMethod 'http://127.0.0.1:8000/api.php?action=competitions'
-```
-
-Nhấn `Ctrl+C` trong từng terminal để dừng dịch vụ.
-
-### Chạy trên Linux hoặc macOS
-
-Cài PHP 8.1 trở lên kèm `PDO_SQLite` và Python 3.10 trở lên bằng trình quản lý gói hoặc bộ cài phù hợp với hệ điều hành. Xác nhận các yêu cầu bằng `php -v`, `php -m` và `python3 --version`; trong kết quả `php -m` cần có `PDO` và `pdo_sqlite`.
-
-Từ thư mục gốc dự án, nhập dữ liệu:
-
-```bash
-php scripts/import_statsbomb.php
-```
-
-Mở một terminal chạy dịch vụ Python:
-
-```bash
-python3 python-service/server.py
-```
-
-Mở terminal khác chạy web server PHP:
-
-```bash
-php -S 127.0.0.1:8000 -t public
-```
-
-Sau đó truy cập [http://127.0.0.1:8000/?match_id=7546](http://127.0.0.1:8000/?match_id=7546).
-
-## Tải và nhập thêm dữ liệu StatsBomb
-
-Dữ liệu mẫu trong repo đủ để chạy ứng dụng mà không cần tải thêm gì. Nếu muốn nhập nhiều giải đấu hoặc trận đấu, clone kho [StatsBomb Open Data](https://github.com/hudl/open-data) vào thư mục bị Git bỏ qua rồi truyền thư mục `data` cho importer:
-
-```powershell
-git clone https://github.com/hudl/open-data.git .\data\full-open-data
-php .\scripts\import_statsbomb.php .\data\full-open-data\data
-```
-
-Trên Linux hoặc macOS, dùng dấu `/` trong đường dẫn:
-
-```bash
-git clone https://github.com/hudl/open-data.git data/full-open-data
-php scripts/import_statsbomb.php data/full-open-data/data
-```
-
-Thư mục được truyền cho importer phải có `competitions.json` ở ngay bên trong, cùng các thư mục `matches/` và `events/`. Importer lấy thông tin trận từ các file `matches/<competition_id>/<season_id>.json`, rồi ghép sự kiện trong `events/<match_id>.json` theo mã trận đã nhập.
-
-## Huấn luyện mô hình tùy chọn
-
-Ứng dụng chạy được mà không cần huấn luyện. Nếu chưa có `python-service/model.json`, dịch vụ dùng mô hình logistic baseline với trọng số mặc định. Để huấn luyện từ dữ liệu đã tải, cần ít nhất hai file trận có cú sút hợp lệ:
-
-```powershell
-py -3 .\python-service\train_model.py .\data\full-open-data\data
-```
-
-Script chia tập huấn luyện và kiểm định theo trận (seed `42`), ghi trọng số vào `python-service/model.json`, rồi in số trận, số cú sút, Brier score và các dải hiệu chỉnh cho từng tập. Sau khi huấn luyện, khởi động lại dịch vụ Python để dịch vụ nạp mô hình mới.
-
-Mô hình chỉ dùng tọa độ, bộ phận dứt điểm và kỹ thuật trước cú sút. `shot.outcome` được dùng làm nhãn khi huấn luyện; `shot.statsbomb_xg` không được dùng làm đặc trưng hay gửi cho dịch vụ dự đoán.
-
-## Cấu trúc dự án
+## Cấu trúc
 
 ```text
-├── data/sample/                 Dữ liệu StatsBomb mẫu
-├── database/schema.sql          Lược đồ SQLite
-├── public/                      Giao diện và PHP API
-├── python-service/              Dịch vụ dự đoán và script huấn luyện
-├── scripts/import_statsbomb.php Import JSON vào SQLite
-├── src/                         Bootstrap, importer và repository PHP
-└── storage/                     SQLite được tạo khi chạy ứng dụng
+├── public/                  Giao diện, tài nguyên và API PHP
+├── src/                     Lớp đọc SQLite, nhập JSON cục bộ, khởi tạo DB
+├── database/schema.sql      Lược đồ SQLite
+├── scripts/sync_statsbomb.py Đồng bộ danh mục và sự kiện từ GitHub
+├── scripts/start.py         Khởi động ứng dụng
+├── scripts/import_statsbomb.php  Nhập bản sao JSON cục bộ
+├── python-service/          Dịch vụ ước tính và script huấn luyện
+└── storage/                 SQLite cục bộ
 ```
 
-## Luồng dữ liệu
+API được phục vụ qua `public/api.php`:
 
-```mermaid
-flowchart LR
-    S["StatsBomb Open Data JSON"] --> I["PHP importer"]
-    I --> D[("SQLite")]
-    B["Trình duyệt · PHP + JavaScript"] <-->|"JSON API"| P["PHP backend"]
-    P <-->|"tọa độ và đặc trưng trước cú sút"| M["Python prediction service"]
-    P <-->|"đọc giải, trận, cú sút"| D
-```
-
-Importer lưu giải đấu, mùa, trận và sự kiện sút trong SQLite. Tọa độ được kiểm tra theo phạm vi sân StatsBomb `120 × 80`; cú sút thiếu tọa độ hoặc nằm ngoài sân vẫn được lưu để hiển thị trong danh sách. Khi gọi dịch vụ Python, PHP chỉ gửi các cú sút có tọa độ hợp lệ cùng `event_id`, tọa độ, bộ phận dứt điểm, kỹ thuật và loại cú sút. Kết quả thật và xG có sẵn không được gửi.
-
-## API
-
-Các endpoint PHP được phục vụ dưới `/api.php`:
-
-| Phương thức và đường dẫn | Nội dung |
+| Tham số `action` | Nội dung |
 | --- | --- |
-| `GET /api.php?action=competitions` | Danh sách giải đấu và mùa giải đã nhập |
-| `GET /api.php?action=match&match_id=7546` | Thông tin một trận đấu |
-| `GET /api.php?action=matches&competition_id=43&season_id=3` | Các trận của một giải và mùa |
-| `GET /api.php?action=shots&match_id=7546&team=France&period=1` | Cú sút của trận; `team` và `period` là bộ lọc tùy chọn |
+| `competitions` | Giải, mùa, số trận theo năm và thông tin revision |
+| `matches` | Trận của `competition_id`, `season_id`; nhận thêm `year` |
+| `search_matches` | Tìm theo `q`, `year`, `page`; trả 30 trận mỗi trang. `sort` nhận `balanced`, `year`, `competition` hoặc `recent` |
+| `match` | Thông tin trận theo `match_id` |
+| `shots` | Cú sút theo `match_id`, lọc tùy chọn bằng `team` và `period` |
+| `competition_stats` | Thống kê theo `competition_id`, `season_id` và `year` tùy chọn |
 
-Dịch vụ Python có `GET http://127.0.0.1:8001/health` để xem trạng thái và `POST http://127.0.0.1:8001/predict` để nhận xác suất. Nếu đổi địa chỉ hoặc cổng Python, đặt `PYTHON_SERVICE_URL` trong môi trường của tiến trình PHP, ví dụ `http://127.0.0.1:8002` (không thêm `/predict` vào giá trị này). Python hỗ trợ cấu hình địa chỉ lắng nghe qua `PREDICTION_HOST` và `PREDICTION_PORT`.
+Dịch vụ Python có `GET /health` và `POST /predict`. Dịch vụ chỉ nhận đặc trưng trước cú sút; kết quả thật và xG của StatsBomb không được dùng làm đầu vào dự đoán.
 
-## Khắc phục sự cố
+## Nguồn và điều khoản
 
-- **`php` hoặc `py` không được nhận diện:** cài PHP/Python hoặc thêm thư mục cài đặt vào `PATH`, mở terminal mới rồi kiểm tra lại bằng lệnh phiên bản. Nếu không có `py`, thử `python` trên Windows hoặc `python3` trên Linux/macOS.
-- **`could not find driver` hoặc thiếu `sqlite` trong PDO:** bật/cài `PDO_SQLite` cho đúng bản PHP CLI. `php --ini` cho biết file cấu hình PHP đang đọc.
-- **Importer báo thiếu `competitions.json`:** truyền đường dẫn đến thư mục `data` có `competitions.json` ngay trong đó, không truyền thư mục cha của nó.
-- **Giao diện chạy nhưng không có xác suất:** xác nhận dịch vụ Python đang chạy và `/health` truy cập được. PHP mặc định gọi `http://127.0.0.1:8001`; kiểm tra `PYTHON_SERVICE_URL` nếu bạn đổi cổng. Dữ liệu trận và kết quả thật vẫn hiển thị khi Python không hoạt động.
-- **PHP không gọi được Python dù `/health` mở được trong trình duyệt:** kiểm tra `allow_url_fopen` của PHP CLI bằng `php -r "echo ini_get('allow_url_fopen') ? 'On' : 'Off';"`; bật tùy chọn này trong `php.ini` đang dùng nếu cần.
-- **Cổng 8000 hoặc 8001 đang được sử dụng:** chọn cổng khác. Nếu đổi cổng Python, đồng thời cập nhật `PYTHON_SERVICE_URL` cho tiến trình PHP.
-
-## Dữ liệu mẫu, nguồn và giới hạn
-
-Repo chứa một lát cắt StatsBomb Open Data: World Cup 2018, Pháp–Peru (`match_id=7546`). Trận mẫu có 24 cú sút; sự kiện ở phút 32 của Kylian Mbappé Lottin được ghi nhận với kết quả **Saved**. Xem thêm [ghi chú dữ liệu mẫu](data/sample/README.md).
-
-Nguồn dữ liệu: [StatsBomb Open Data](https://github.com/hudl/open-data). StatsBomb yêu cầu ghi rõ nguồn và sử dụng logo StatsBomb khi chia sẻ hoặc công bố phân tích dựa trên dữ liệu; repo có logo tại `public/assets/statsbomb-logo.png`. Vui lòng đọc [điều khoản dữ liệu của StatsBomb](https://github.com/hudl/open-data/blob/master/LICENSE.pdf).
-
-Xác suất là đầu ra của baseline phục vụ bài tập và minh họa kỹ thuật. Một trận mẫu không đủ để đánh giá hoặc hiệu chỉnh mô hình; khi huấn luyện, hãy xem chỉ số kiểm định và giới hạn dữ liệu trước khi diễn giải xác suất như một ước lượng đáng tin cậy.
+Dữ liệu: [StatsBomb Open Data](https://github.com/hudl/open-data). Giao diện ghi nguồn và hiển thị logo StatsBomb. Đọc [điều khoản dữ liệu](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) trước khi công bố, phân phối hoặc sử dụng trong sản phẩm thương mại. Dự án không kèm kho JSON nguồn hay tệp SQLite trong Git.
