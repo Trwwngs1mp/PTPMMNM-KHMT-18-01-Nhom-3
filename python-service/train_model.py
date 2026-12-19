@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +31,8 @@ def load_shots(source_root: Path) -> list[dict[str, Any]]:
         match_id = event_file.stem
         for event in events:
             if not isinstance(event, dict):
+                continue
+            if event.get("period") == 5:
                 continue
             event_type = event.get("type")
             if not isinstance(event_type, dict) or event_type.get("name") != "Shot":
@@ -58,6 +63,25 @@ def load_shots(source_root: Path) -> list[dict[str, Any]]:
                 "label": 1.0 if str(outcome).casefold() == "goal" else 0.0,
             })
     return rows
+
+
+def load_database_shots(path: Path) -> tuple[list[dict[str, Any]], str | None]:
+    if not path.is_file():
+        raise ValueError(f"Database not found: {path}. Run scripts/sync_statsbomb.py first.")
+    rows: list[dict[str, Any]] = []
+    with closing(sqlite3.connect(path)) as database:
+        revision = database.execute("SELECT value FROM dataset_metadata WHERE key='revision'").fetchone()
+        for match_id, x, y, body_part, technique, outcome in database.execute(
+            "SELECT match_id, x, y, body_part, technique, outcome FROM shots "
+            "WHERE location_status='valid' AND period <> 5 ORDER BY match_id, event_id"
+        ):
+            try:
+                features = shot_features({"x": x, "y": y, "body_part": body_part, "technique": technique})
+            except ValueError:
+                continue
+            rows.append({"match_id": match_id, "features": features,
+                         "label": 1.0 if outcome.casefold() == "goal" else 0.0})
+    return rows, revision[0] if revision else None
 
 
 def split_by_match(rows: list[dict[str, Any]], seed: int = 42) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -131,7 +155,8 @@ def evaluate(rows: list[dict[str, Any]], weights: list[float]) -> dict[str, Any]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="StatsBomb data directory containing events/")
+    parser.add_argument("source", type=Path, nargs="?", help="Optional StatsBomb data directory containing events/")
+    parser.add_argument("--database", type=Path, help="Match Lens SQLite database (default when source is omitted)")
     parser.add_argument(
         "--output",
         type=Path,
@@ -139,15 +164,25 @@ def main() -> int:
         help="path for trained model JSON (default: python-service/model.json)",
     )
     args = parser.parse_args()
+    if args.source and args.database:
+        parser.error("Choose a source directory or --database, not both.")
 
     try:
-        rows = load_shots(args.source)
+        revision = None
+        if args.source:
+            rows = load_shots(args.source)
+        else:
+            default_database = Path(__file__).resolve().parents[1] / "storage" / "match-lens.sqlite"
+            database_path = args.database or Path(os.environ.get("MATCH_LENS_DB", default_database))
+            rows, revision = load_database_shots(database_path)
         training, validation = split_by_match(rows)
         weights = train(training)
         report = {
             "feature_names": list(FEATURE_NAMES),
             "weights": [round(weight, 8) for weight in weights],
             "split": "80/20 by match, seed 42",
+            "source_revision": revision,
+            "shootouts_excluded": True,
             "training_matches": len({row["match_id"] for row in training}),
             "validation_matches": len({row["match_id"] for row in validation}),
             "training": evaluate(training, weights),

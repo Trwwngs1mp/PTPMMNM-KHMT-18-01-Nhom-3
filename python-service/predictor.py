@@ -1,4 +1,4 @@
-"""Small, transparent logistic baseline for the StatsBomb shot-map demo."""
+"""Logistic model for Match Lens shot estimates."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ def load_model(path: Path | None = None) -> dict[str, Any]:
             "validation": payload.get("validation"),
         }
     except (OSError, json.JSONDecodeError, TypeError, ValueError) as error:
-        print(f"Could not load {model_path.name}; using demo baseline: {error}")
+        print(f"Could not load {model_path.name}; using the default baseline: {error}")
         return default_model()
 
 

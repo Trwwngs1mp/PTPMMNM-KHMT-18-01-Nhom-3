@@ -3,5 +3,4 @@ __pycache__/
 *.py[cod]
 /storage/*.sqlite
 /storage/*.sqlite-*
-/python-service/model.json
 /data/full-open-data/
