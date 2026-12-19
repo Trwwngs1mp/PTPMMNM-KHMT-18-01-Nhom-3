@@ -1,0 +1,90 @@
+[
+  {
+    "match_id": 7546,
+    "match_date": "2018-06-21",
+    "kick_off": "15:00:00.000",
+    "competition": {
+      "competition_id": 43,
+      "country_name": "International",
+      "competition_name": "FIFA World Cup"
+    },
+    "season": {
+      "season_id": 3,
+      "season_name": "2018"
+    },
+    "home_team": {
+      "home_team_id": 771,
+      "home_team_name": "France",
+      "home_team_gender": "male",
+      "home_team_group": null,
+      "country": {
+        "id": 78,
+        "name": "France"
+      },
+      "managers": [
+        {
+          "id": 545,
+          "name": "Didier Deschamps",
+          "nickname": null,
+          "dob": "1968-10-15",
+          "country": {
+            "id": 78,
+            "name": "France"
+          }
+        }
+      ]
+    },
+    "away_team": {
+      "away_team_id": 784,
+      "away_team_name": "Peru",
+      "away_team_gender": "male",
+      "away_team_group": null,
+      "country": {
+        "id": 179,
+        "name": "Peru"
+      },
+      "managers": [
+        {
+          "id": 629,
+          "name": "Ricardo Alberto Gareca Nardi",
+          "nickname": "Ricardo Gareca",
+          "dob": "1958-02-10",
+          "country": {
+            "id": 11,
+            "name": "Argentina"
+          }
+        }
+      ]
+    },
+    "home_score": 1,
+    "away_score": 0,
+    "match_status": "available",
+    "match_status_360": "scheduled",
+    "last_updated": "2026-05-15T15:37:28.413488",
+    "last_updated_360": "2021-06-13T16:17:31.694",
+    "metadata": {
+      "data_version": "1.0.2"
+    },
+    "match_week": 2,
+    "competition_stage": {
+      "id": 10,
+      "name": "Group Stage"
+    },
+    "stadium": {
+      "id": 4261,
+      "name": "Ekaterinburg Arena",
+      "country": {
+        "id": 188,
+        "name": "Russia"
+      }
+    },
+    "referee": {
+      "id": 737,
+      "name": "Mohamed Abdulla Hassan Mohd",
+      "country": {
+        "id": 239,
+        "name": "United Arab Emirates"
+      }
+    }
+  }
+]
