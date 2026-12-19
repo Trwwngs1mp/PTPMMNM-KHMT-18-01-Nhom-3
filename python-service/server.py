@@ -1,4 +1,4 @@
-"""HTTP endpoint for the demo's PHP-to-Python prediction flow."""
+"""HTTP endpoint for Match Lens shot estimates."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ MODEL = load_model()
 
 
 class PredictionHandler(BaseHTTPRequestHandler):
-    server_version = "ShotMapDemo/1.0"
+    server_version = "MatchLens/1.0"
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

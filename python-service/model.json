@@ -1,0 +1,95 @@
+{
+  "feature_names": [
+    "bias",
+    "distance_x10",
+    "angle_over_pi",
+    "is_header",
+    "is_backheel"
+  ],
+  "weights": [
+    -0.37654847,
+    -1.00228052,
+    0.15041042,
+    -0.432379,
+    -0.02504108
+  ],
+  "split": "80/20 by match, seed 42",
+  "source_revision": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "shootouts_excluded": true,
+  "training_matches": 3169,
+  "validation_matches": 792,
+  "training": {
+    "shots": 80641,
+    "goals": 8920,
+    "brier_score": 0.089416,
+    "calibration_bins": [
+      {
+        "range": "0–10%",
+        "count": 41116,
+        "mean_predicted_probability": 0.0549,
+        "actual_goal_rate": 0.0396
+      },
+      {
+        "range": "10–20%",
+        "count": 31370,
+        "mean_predicted_probability": 0.1449,
+        "actual_goal_rate": 0.1456
+      },
+      {
+        "range": "20–30%",
+        "count": 7259,
+        "mean_predicted_probability": 0.2363,
+        "actual_goal_rate": 0.2995
+      },
+      {
+        "range": "30–40%",
+        "count": 883,
+        "mean_predicted_probability": 0.3295,
+        "actual_goal_rate": 0.607
+      },
+      {
+        "range": "40–50%",
+        "count": 13,
+        "mean_predicted_probability": 0.4102,
+        "actual_goal_rate": 1.0
+      }
+    ]
+  },
+  "validation": {
+    "shots": 20217,
+    "goals": 2162,
+    "brier_score": 0.087144,
+    "calibration_bins": [
+      {
+        "range": "0–10%",
+        "count": 10324,
+        "mean_predicted_probability": 0.0547,
+        "actual_goal_rate": 0.0393
+      },
+      {
+        "range": "10–20%",
+        "count": 7957,
+        "mean_predicted_probability": 0.1443,
+        "actual_goal_rate": 0.141
+      },
+      {
+        "range": "20–30%",
+        "count": 1706,
+        "mean_predicted_probability": 0.2358,
+        "actual_goal_rate": 0.2884
+      },
+      {
+        "range": "30–40%",
+        "count": 226,
+        "mean_predicted_probability": 0.3302,
+        "actual_goal_rate": 0.615
+      },
+      {
+        "range": "40–50%",
+        "count": 4,
+        "mean_predicted_probability": 0.4124,
+        "actual_goal_rate": 0.75
+      }
+    ]
+  }
+}
