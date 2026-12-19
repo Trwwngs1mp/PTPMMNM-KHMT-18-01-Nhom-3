@@ -4,11 +4,24 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/../src/StatsBombRepository.php';
 
+function requested_year(): ?int
+{
+    $value = $_GET['year'] ?? '';
+    if ($value === '') {
+        return null;
+    }
+    $year = filter_var($value, FILTER_VALIDATE_INT);
+    if ($year === false || $year < 1800 || $year > 2100) {
+        json_response(['error' => 'Choose a valid calendar year.'], 400);
+    }
+    return (int) $year;
+}
+
 function request_predictions(array $shots): array
 {
     $eligible = array_values(array_filter(
         $shots,
-        static fn (array $shot): bool => $shot['location_status'] === 'valid'
+        static fn (array $shot): bool => $shot['location_status'] === 'valid' && $shot['period'] !== 5
     ));
     if ($eligible === []) {
         return [[], 'no_valid_shots', null];
@@ -68,7 +81,10 @@ try {
     $action = (string) ($_GET['action'] ?? '');
 
     if ($action === 'competitions') {
-        json_response(['competitions' => $repository->competitions()]);
+        json_response([
+            'competitions' => $repository->competitions(),
+            'dataset' => $repository->datasetMetadata(),
+        ]);
     }
 
     if ($action === 'match') {
@@ -89,7 +105,27 @@ try {
         if ($competitionId === false || $seasonId === false) {
             json_response(['error' => 'Choose a competition and season.'], 400);
         }
-        json_response(['matches' => $repository->matches((int) $competitionId, (int) $seasonId)]);
+        json_response(['matches' => $repository->matches((int) $competitionId, (int) $seasonId, requested_year())]);
+    }
+
+    if ($action === 'search_matches') {
+        $query = $_GET['q'] ?? '';
+        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+        $sort = $_GET['sort'] ?? 'balanced';
+        if (!is_string($query) || strlen($query) > 800 || $page === false || $page < 1 || $page > 10000
+            || !is_string($sort) || !in_array($sort, ['balanced', 'year', 'competition', 'recent'], true)) {
+            json_response(['error' => 'Invalid search or page.'], 400);
+        }
+        json_response($repository->searchMatches(trim($query), requested_year(), (int) $page, $sort));
+    }
+
+    if ($action === 'competition_stats') {
+        $competitionId = filter_var($_GET['competition_id'] ?? null, FILTER_VALIDATE_INT);
+        $seasonId = filter_var($_GET['season_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($competitionId === false || $seasonId === false) {
+            json_response(['error' => 'Choose a competition and season.'], 400);
+        }
+        json_response($repository->competitionStats((int) $competitionId, (int) $seasonId, requested_year()));
     }
 
     if ($action === 'shots') {
