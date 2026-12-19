@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS shots (
     body_part TEXT,
     technique TEXT,
     shot_type TEXT,
+    source_xg REAL CHECK (source_xg IS NULL OR source_xg BETWEEN 0 AND 1),
     FOREIGN KEY (match_id) REFERENCES matches (match_id)
         ON UPDATE CASCADE ON DELETE CASCADE
 );
@@ -56,3 +57,15 @@ CREATE INDEX IF NOT EXISTS idx_matches_competition_season
 
 CREATE INDEX IF NOT EXISTS idx_shots_match_team_period
     ON shots (match_id, team_name, period, minute, second);
+
+CREATE TABLE IF NOT EXISTS dataset_metadata (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS match_imports (
+    match_id INTEGER PRIMARY KEY REFERENCES matches (match_id) ON DELETE CASCADE,
+    revision TEXT NOT NULL,
+    event_hash TEXT,
+    event_status TEXT NOT NULL CHECK (event_status IN ('imported', 'missing'))
+);

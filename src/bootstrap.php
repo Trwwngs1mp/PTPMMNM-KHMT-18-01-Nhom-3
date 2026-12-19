@@ -15,10 +15,12 @@ function app_database(): PDO
         throw new RuntimeException('Could not create the storage directory.');
     }
 
-    $database = new PDO('sqlite:' . $storage . '/demo.sqlite');
+    $databasePath = getenv('MATCH_LENS_DB') ?: $storage . '/match-lens.sqlite';
+    $database = new PDO('sqlite:' . $databasePath);
     $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $database->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $database->exec('PRAGMA foreign_keys = ON');
+    $database->exec('PRAGMA busy_timeout = 60000');
 
     $schema = file_get_contents(PROJECT_ROOT . '/database/schema.sql');
     if ($schema === false) {
@@ -26,6 +28,12 @@ function app_database(): PDO
     }
     foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
         $database->exec($statement);
+    }
+
+    // Existing databases created before source xG was stored need this column.
+    $shotColumns = $database->query('PRAGMA table_info(shots)')->fetchAll();
+    if (!in_array('source_xg', array_column($shotColumns, 'name'), true)) {
+        $database->exec('ALTER TABLE shots ADD COLUMN source_xg REAL CHECK (source_xg IS NULL OR source_xg BETWEEN 0 AND 1)');
     }
 
     return $database;

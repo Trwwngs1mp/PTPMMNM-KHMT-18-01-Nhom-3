@@ -4,7 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/../src/StatsBombImporter.php';
 
-$source = $argv[1] ?? PROJECT_ROOT . '/data/sample';
+if (!isset($argv[1])) {
+    fwrite(STDERR, "Usage: php scripts/import_statsbomb.php <StatsBomb data directory>\n");
+    fwrite(STDERR, "To download and import the public catalogue, run: python scripts/sync_statsbomb.py\n");
+    exit(1);
+}
+$source = $argv[1];
 
 try {
     $summary = (new StatsBombImporter(app_database()))->importFrom($source);

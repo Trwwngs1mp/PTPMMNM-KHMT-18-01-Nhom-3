@@ -62,10 +62,10 @@ final class StatsBombImporter
         $shotStatement = $this->database->prepare(
             'INSERT INTO shots (
                 event_id, match_id, team_name, player_name, period, minute, second,
-                x, y, location_status, outcome, body_part, technique, shot_type
+                x, y, location_status, outcome, body_part, technique, shot_type, source_xg
              ) VALUES (
                 :event_id, :match_id, :team_name, :player_name, :period, :minute, :second,
-                :x, :y, :location_status, :outcome, :body_part, :technique, :shot_type
+                :x, :y, :location_status, :outcome, :body_part, :technique, :shot_type, :source_xg
              )
              ON CONFLICT (event_id) DO UPDATE SET
                 match_id = excluded.match_id,
@@ -80,8 +80,11 @@ final class StatsBombImporter
                 outcome = excluded.outcome,
                 body_part = excluded.body_part,
                 technique = excluded.technique,
-                shot_type = excluded.shot_type'
+                shot_type = excluded.shot_type,
+                source_xg = excluded.source_xg'
         );
+        $clearShots = $this->database->prepare('DELETE FROM shots WHERE match_id = :match_id');
+        $clearImport = $this->database->prepare('DELETE FROM match_imports WHERE match_id = :match_id');
 
         $this->database->beginTransaction();
         try {
@@ -137,6 +140,7 @@ final class StatsBombImporter
                         'away_score' => $match['away_score'] ?? null,
                         'source_url' => 'https://github.com/hudl/open-data',
                     ]);
+                    $clearImport->execute(['match_id' => $matchId]);
                     $matchIds[$matchId] = true;
                     $summary['matches']++;
                 }
@@ -147,6 +151,8 @@ final class StatsBombImporter
                 if (!isset($matchIds[$matchId])) {
                     continue;
                 }
+
+                $clearShots->execute(['match_id' => $matchId]);
 
                 foreach ($this->readJson($eventFile) as $event) {
                     if (($event['type']['name'] ?? null) !== 'Shot') {
@@ -179,6 +185,9 @@ final class StatsBombImporter
                     }
 
                     $shot = $event['shot'] ?? [];
+                    $sourceXg = $shot['statsbomb_xg'] ?? null;
+                    $sourceXg = is_numeric($sourceXg) && (float) $sourceXg >= 0 && (float) $sourceXg <= 1
+                        ? (float) $sourceXg : null;
                     $shotStatement->execute([
                         'event_id' => $eventId,
                         'match_id' => $matchId,
@@ -194,11 +203,24 @@ final class StatsBombImporter
                         'body_part' => $shot['body_part']['name'] ?? null,
                         'technique' => $shot['technique']['name'] ?? null,
                         'shot_type' => $shot['type']['name'] ?? null,
+                        'source_xg' => $sourceXg,
                     ]);
                     $summary['shots']++;
                 }
             }
 
+            $this->database->exec("DELETE FROM dataset_metadata WHERE key IN ('revision', 'target_revision')");
+            $metadata = $this->database->prepare(
+                'INSERT INTO dataset_metadata (key, value) VALUES (:key, :value)
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value'
+            );
+            foreach ([
+                'sync_status' => 'local',
+                'source_url' => 'https://github.com/hudl/open-data',
+                'imported_at' => gmdate('c'),
+            ] as $key => $value) {
+                $metadata->execute(['key' => $key, 'value' => $value]);
+            }
             $this->database->commit();
         } catch (Throwable $error) {
             if ($this->database->inTransaction()) {
